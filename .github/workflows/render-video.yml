@@ -15,6 +15,12 @@ jobs:
   build-video:
     runs-on: ubuntu-latest
     steps:
+      - name: Limpiar ID para nombre de archivo seguro
+        id: clean
+        run: |
+          SAFE_ID=$(echo "${{ github.event.inputs.id_nota }}" | sed 's/[^a-zA-Z0-9_-]/-/g')
+          echo "safe_id=$SAFE_ID" >> $GITHUB_OUTPUT
+
       - name: Instalar FFmpeg y Edge-TTS
         run: |
           sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu
@@ -30,10 +36,10 @@ jobs:
 
       - name: Ensamblar Video Vertical 1080x1920 con FFmpeg
         run: |
-          ffmpeg -loop 1 -i fondo.jpg -i voz.mp3 -vf "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,zoompan=z='min(zoom+0.0005,1.12)':d=1000:s=1080x1920,drawbox=y=1350:color=black@0.75:width=iw:height=570:t=fill" -c:v libx264 -tune stillimage -c:a aac -b:a 192k -pix_fmt yuv420p -shortest salida_${{ github.event.inputs.id_nota }}.mp4
+          ffmpeg -loop 1 -i fondo.jpg -i voz.mp3 -vf "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,zoompan=z='min(zoom+0.0005,1.12)':d=1000:s=1080x1920,drawbox=y=1350:color=black@0.75:width=iw:height=570:t=fill" -c:v libx264 -tune stillimage -c:a aac -b:a 192k -pix_fmt yuv420p -shortest salida_${{ steps.clean.outputs.safe_id }}.mp4
 
       - name: Subir Video a Artefactos de GitHub
         uses: actions/upload-artifact@v4
         with:
-          name: video-${{ github.event.inputs.id_nota }}
-          path: salida_${{ github.event.inputs.id_nota }}.mp4
+          name: video-${{ steps.clean.outputs.safe_id }}
+          path: salida_${{ steps.clean.outputs.safe_id }}.mp4
